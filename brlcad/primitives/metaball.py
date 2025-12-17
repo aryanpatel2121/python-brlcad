@@ -97,7 +97,7 @@ class Metaball(Primitive):
     def __init__(self, name, threshold=1, method=2, points=(((1, 1, 1), 1, 0), ((0, 0, 1), 2, 0)), copy=False):
         Primitive.__init__(self, name=name)
         if isinstance(points, list) and not copy:
-            for i in xrange(0, len(points)):
+            for i in range(0, len(points)):
                 points[i] = MetaballCtrlPoint(points[i])
         else:
             points = [MetaballCtrlPoint(point, copy=copy) for point in points]

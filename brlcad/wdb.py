@@ -83,7 +83,7 @@ class WDB:
             raise BRLCADException("Can't open DB file <{0}>: {1}".format(db_file, e))
 
     def __iter__(self):
-        for i in xrange(0, libwdb.RT_DBNHASH):
+        for i in range(0, libwdb.RT_DBNHASH):
             dp = self.db_ip.contents.dbi_Head[i]
             while dp:
                 crt_dir = dp.contents

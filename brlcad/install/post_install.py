@@ -13,12 +13,15 @@ a part of the setuptools install process.
 import os
 import json
 import logging
-import imp
+import importlib.util
 import shutil
 
-import ctypesgencore
+import ctypesgen.parser as ctypesgencore_parser
+import ctypesgen.processor as ctypesgencore_processor
+import ctypesgen.printer_python as ctypesgencore_printer_python
+import ctypesgen
 
-from options import load_ctypesgen_options, load_config
+from .options import load_ctypesgen_options, load_config
 
 
 def setup_logging(level=logging.DEBUG):
@@ -48,15 +51,15 @@ def generate_wrapper(ctypesgen_options, logger):
     """
     # parse
     logger.debug("parsing")
-    descriptions = ctypesgencore.parser.parse(ctypesgen_options.headers, ctypesgen_options)
+    descriptions = ctypesgencore_parser.parse(ctypesgen_options.headers, ctypesgen_options)
 
     # process
     logger.debug("processing")
-    ctypesgencore.processor.process(descriptions, ctypesgen_options)
+    ctypesgencore_processor.process(descriptions, ctypesgen_options)
 
     # print
     logger.debug("printing")
-    ctypesgencore.printer_python.WrapperPrinter(ctypesgen_options.output, ctypesgen_options, descriptions)
+    ctypesgencore_printer_python.WrapperPrinter(ctypesgen_options.output, ctypesgen_options, descriptions)
 
 
 def cleanup_bindings_dir(bindings_path, cached_bindings_path, logger):
@@ -97,7 +100,7 @@ def main(library_path, logger=None):
     if not logger:
         logger = setup_logging()
 
-    logger.debug("ctypesgencore version is {0}".format(ctypesgencore.__version__))
+    logger.debug("ctypesgen version is {0}".format(ctypesgen.__version__))
 
     # this is where the generated files are placed
     bindings_path = os.path.join(library_path, "_bindings")
@@ -172,10 +175,14 @@ def main(library_path, logger=None):
 
         # 2) load the latest generated module
         logger.debug("Loading the __init__.py module from {0}".format(bindings_path))
-        imp.load_source("_bindings", os.path.join(bindings_path, "__init__.py"))
+        spec = importlib.util.spec_from_file_location("_bindings", os.path.join(bindings_path, "__init__.py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
 
         logger.debug("Loading the {0} module from {1}.".format(lib_name, ctypesgen_options.output))
-        latest_module = imp.load_source(lib_name, ctypesgen_options.output)
+        spec = importlib.util.spec_from_file_location(lib_name, ctypesgen_options.output)
+        latest_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(latest_module)
         symbols = dir(latest_module)
 
         # 3) store the list of defined names from that module by running dir(loaded_module)

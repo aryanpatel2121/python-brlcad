@@ -129,7 +129,7 @@ class GED(object):
             if not (result & libged.GED_MORE):
                 break
             prompt = self._ged_pointer.contents.ged_result_str.contents.vls_str
-            new_input = raw_input(prompt)
+            new_input = input(prompt)
             args.extend(new_input.split())
         if readline:
             # this code collapses the multiple history items resulting from
@@ -155,7 +155,7 @@ class GED(object):
         else:
             ged_output = self._ged_pointer.contents.ged_result_str.contents.vls_str
         if ged_output:
-            print ged_output
+            print(ged_output)
         return result
 
     @ged_command

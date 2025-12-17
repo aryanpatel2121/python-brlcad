@@ -27,10 +27,23 @@ def run_after(command):
     import brlcad
     import brlcad.install.post_install
 
-    #library_path = os.path.join(command.install_lib, "brlcad")
-    #library_path = os.path.abspath(os.path.dirname(brlcad.__file__))
-    egg_path = glob.glob(os.path.join(command.install_lib, "brlcad*.egg/"))[0]
-    library_path = os.path.join(egg_path, "brlcad")
+    # Try to find the library path in various ways for compatibility
+    library_path = None
+    
+    # Method 1: Try to find egg directory (legacy)
+    egg_paths = glob.glob(os.path.join(command.install_lib, "brlcad*.egg/"))
+    if egg_paths:
+        library_path = os.path.join(egg_paths[0], "brlcad")
+    
+    # Method 2: Try direct path in wheel/site-packages
+    if not library_path or not os.path.isdir(library_path):
+        direct_path = os.path.join(command.install_lib, "brlcad")
+        if os.path.isdir(direct_path):
+            library_path = direct_path
+    
+    # Method 3: Use the installed module's path
+    if not library_path or not os.path.isdir(library_path):
+        library_path = os.path.abspath(os.path.dirname(brlcad.__file__))
 
     try:
         brlcad.install.post_install.main(library_path)
@@ -117,13 +130,10 @@ setup(
     ],
     zip_safe=False,
     setup_requires=[
-        "ctypesgen-dev",
+        "ctypesgen",
     ],
     install_requires=[
-        "ctypesgen-dev",
-    ],
-    dependency_links=[
-        "https://github.com/kanzure/ctypesgen/tarball/short-preamble-setuptools#egg=ctypesgen-dev-0.0.1",
+        "ctypesgen",
     ],
     cmdclass={
         "install": CustomInstallCommand,
